@@ -35,6 +35,15 @@
       },
       "versions": [
         {
+          "version": "1.0.2",
+          "publishTimestamp": 1796275868,
+          "source": {
+            "type": "git",
+            "url": "https://gitee.com/git_xuliang/dsh-skill-hub.git",
+            "commit": "ef1af930fd0b08c74c55f741866166d55df1bbcf"
+          }
+        },
+        {
           "version": "1.0.1",
           "publishTimestamp": 1796275038,
           "source": {
