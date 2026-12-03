@@ -52,7 +52,50 @@ git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
   git+https://gitee.com/git_xuliang/dsh-skill-hub.git
   ```
 
-- **必须带 `git+` 前缀**：`pnpm add https://gitee.com/git_xuliang/dsh-skill-hub`（少了 `git+`）会被 pnpm 当成 tarball 下载，报 `ERR_PNPM_TARBALL_EXTRACT: Invalid checksum for TAR header`。Git 仓库地址一定要写成 `git+https://...`。再次强调：**最省事的方式是在 DSH 插件管理界面里安装**，地址填 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git`，由 DSH 用内置 pnpm 处理，不用自己敲命令。
+- **必须带 `git+` 前缀**：`pnpm add https://gitee.com/git_xuliang/dsh-skill-hub`（少了 `git+`）会被 pnpm 当成 tarball 下载，报 `ERR_PNPM_TARBALL_EXTRACT: Invalid checksum for TAR header`。Git 仓库地址一定要写成 `git+https://...`。
+
+### Ubuntu / Linux（dsh-web）上的 `spawn pnpm ENOENT`
+
+DSH Web 的插件管理面板调用的是 `pnpmCommand`（默认就是 `pnpm`），**按 PATH 解析**。如果 Ubuntu 上 PATH 里没有 pnpm，面板安装就会报 `spawn pnpm ENOENT` / 退出码 127，即使地址写对了也一样。它不会自动去找 DSH 自带的 pnpm。
+
+**方案 A：给系统装 pnpm（最简单）**
+
+```bash
+npm install -g pnpm
+# 或 Node 自带 corepack 时：
+corepack enable
+```
+
+装完重启 dsh-web，再在面板里粘贴 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git` 即可。
+
+**方案 B：不改系统，复用 DSH 自带 pnpm（做一个 shim）**
+
+```bash
+# 1) 用 DSH 自带 node + pnpm.mjs 包一个可执行文件
+mkdir -p ~/.dsh/bin
+cat > ~/.dsh/bin/pnpm <<'EOF'
+#!/bin/sh
+exec "$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node" \
+     "$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/pnpm/bin/pnpm.mjs" "$@"
+EOF
+chmod +x ~/.dsh/bin/pnpm
+
+# 2) 若上面的运行时路径不存在，先看一下实际布局：
+#    ls ~/.dsh/dsh-runtimes/*/dependencies/{node,pnpm}/bin
+```
+
+然后在 `~/.dsh/profiles/web/cordis.patch.yml` 的**顶层数组**里追加一项（注意缩进，和已有条目同级）：
+
+```yaml
+- id: plugin-manager
+  name: "@deepseek-ai/dsh-plugin-manager"
+  config:
+    pnpmCommand: "/home/xul/.dsh/bin/pnpm"
+```
+
+重启 dsh-web，再装一次。这样完全走 DSH 自带的 pnpm，不依赖系统 PATH。
+
+> 上面两种方案任选其一即可。装好后按「配置」章节填自己的内网网站地址。
 
 ## 配置
 
