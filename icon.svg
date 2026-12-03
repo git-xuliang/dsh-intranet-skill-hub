@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.78"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#bg)"/>
+  <!-- network nodes -->
+  <circle cx="14" cy="17" r="2.6" fill="#fff" opacity="0.9"/>
+  <circle cx="50" cy="17" r="2.6" fill="#fff" opacity="0.9"/>
+  <circle cx="14" cy="47" r="2.6" fill="#fff" opacity="0.9"/>
+  <circle cx="50" cy="47" r="2.6" fill="#fff" opacity="0.9"/>
+  <path d="M16 18.5 26 25M48 18.5 38 25M16 45.5 26 39M48 45.5 38 39" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.5"/>
+  <!-- skill box / chip -->
+  <rect x="24" y="24" width="16" height="16" rx="3" fill="url(#box)"/>
+  <rect x="28" y="28" width="8" height="8" rx="1.5" fill="#4f46e5" opacity="0.85"/>
+  <path d="M24 28h-3M24 36h-3M40 28h3M40 36h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- down arrow (install) -->
+  <path d="M32 6v7m0 0-3-3m3 3 3-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
