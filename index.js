@@ -20,6 +20,8 @@ try {
   })
   Schema = {
     string: () => wrap((v) => ({ value: v == null ? '' : String(v) })),
+    boolean: () => wrap((v) => ({ value: v === true || v === 'true' })),
+    number: () => wrap((v) => ({ value: v == null || Number.isNaN(Number(v)) ? 0 : Number(v) })),
     array: () => wrap((v) => ({ value: Array.isArray(v) ? v : [] })),
     object: () => wrap((v) => ({ value: v && typeof v === 'object' && !Array.isArray(v) ? v : {} })),
   }
@@ -39,7 +41,6 @@ export const Config = Schema.object({
   skillsDir: Schema.string().default(DEFAULTS.skillsDir),
   tokenRef: Schema.string().default(DEFAULTS.tokenRef),
   publishedSkills: Schema.array(Schema.string()).default([]),
-  autoUpdate: Schema.boolean().default(false),
 }).loose()
 
 const EXCLUDE_DIRS = new Set(['logs', '__pycache__', '.git'])
