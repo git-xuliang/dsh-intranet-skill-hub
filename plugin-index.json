@@ -31,9 +31,23 @@
       },
       "icon": "icon.svg",
       "metadata": {
-        "keywords": ["skill", "intranet", "dsh", "skill-dist-server"]
+        "keywords": [
+          "skill",
+          "intranet",
+          "dsh",
+          "skill-dist-server"
+        ]
       },
       "versions": [
+        {
+          "version": "1.0.3",
+          "publishTimestamp": 1796279012,
+          "source": {
+            "type": "git",
+            "url": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git",
+            "commit": "5a9a0ca500490490096a18315034e660e19f2e69"
+          }
+        },
         {
           "version": "1.0.2",
           "publishTimestamp": 1796275868,
