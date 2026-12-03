@@ -1,4 +1,4 @@
-# 内网 Skill 管理（dsh-skill-hub）
+# 内网技能管理（dsh-intranet-skill-hub）
 
 一个 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/DeepSeek-Harness) 插件，用于在内网环境下配合 [skill-dist-server](https://gitee.com/git_xuliang/agent-skills/tree/main/skill-dist-server) 查看、安装、更新、卸载、下载技能（skill），并可凭令牌发布本地技能。
 
@@ -19,17 +19,17 @@
 在 DSH 中打开**插件管理**，选择「安装外部组合包 / Install bundle」，填入下面的 Git 地址即可：
 
 ```
-git+https://gitee.com/git_xuliang/dsh-skill-hub.git
+git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git
 ```
 
 也可以让智能体执行（把 Git 地址当作安装源）：
 
-> 用 plugin_manager 安装这个插件：git+https://gitee.com/git_xuliang/dsh-skill-hub.git
+> 用 plugin_manager 安装这个插件：git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git
 
 想固定到某个版本、避免后续变更影响，可在地址后加提交号：
 
 ```
-git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
+git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git#<完整40位提交SHA>
 ```
 
 安装后若未自动启用，在插件列表里把「内网 Skill 管理」开关打开，并刷新 DSH Web 设置页。
@@ -46,7 +46,7 @@ git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
 2. 在**发现**页添加索引源，地址填：
 
    ```
-   https://gitee.com/git_xuliang/dsh-skill-hub/raw/main/plugin-index.json
+   https://gitee.com/git_xuliang/dsh-intranet-skill-hub/raw/main/plugin-index.json
    ```
 
 **以后我发布新版本时**，会在 `plugin-index.json` 里新增一个版本条目（新的 `version`、`publishTimestamp`，以及锁定到新提交的 `commit`）。你无需改地址，打开**发现**页即可看到更新提示并一键升级。
@@ -60,16 +60,16 @@ git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
   ```powershell
   $node  = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
   $pnpm = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs"
-  & $node $pnpm add git+https://gitee.com/git_xuliang/dsh-skill-hub.git
+  & $node $pnpm add git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git
   ```
 
 - **SSH 地址连不上**：`git+ssh://git@gitee.com/...` 需要本机配置 Gitee SSH key（且首次需确认主机指纹），否则会失败。**公开仓库用 HTTPS 地址即可**，无需任何凭据：
 
   ```
-  git+https://gitee.com/git_xuliang/dsh-skill-hub.git
+  git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git
   ```
 
-- **必须带 `git+` 前缀**：`pnpm add https://gitee.com/git_xuliang/dsh-skill-hub`（少了 `git+`）会被 pnpm 当成 tarball 下载，报 `ERR_PNPM_TARBALL_EXTRACT: Invalid checksum for TAR header`。Git 仓库地址一定要写成 `git+https://...`。
+- **必须带 `git+` 前缀**：`pnpm add https://gitee.com/git_xuliang/dsh-intranet-skill-hub`（少了 `git+`）会被 pnpm 当成 tarball 下载，报 `ERR_PNPM_TARBALL_EXTRACT: Invalid checksum for TAR header`。Git 仓库地址一定要写成 `git+https://...`。
 
 ### Ubuntu / Linux（dsh-web）上的 `spawn pnpm ENOENT`
 
@@ -83,7 +83,7 @@ npm install -g pnpm
 corepack enable
 ```
 
-装完重启 dsh-web，再在面板里粘贴 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git` 即可。
+装完重启 dsh-web，再在面板里粘贴 `git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git` 即可。
 
 **方案 B：不改系统，复用 DSH 自带 pnpm（做一个 shim）**
 
@@ -134,7 +134,7 @@ mkdir -p ~/.dsh/profiles/web
 echo 'store-dir=/home/xul/.local/share/pnpm/store/v10' >> ~/.dsh/profiles/web/.npmrc
 ```
 
-这行的意思是「继续使用当初链接 `node_modules` 的那个 store」，不删任何东西。然后在插件面板重试 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git`。
+这行的意思是「继续使用当初链接 `node_modules` 的那个 store」，不删任何东西。然后在插件面板重试 `git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git`。
 
 如果仍然报错（说明当前 pnpm 的体积/版本确实不认这个 store），就对整个 profile 重装一次依赖，让 `node_modules` 重新链接到当前 store：
 

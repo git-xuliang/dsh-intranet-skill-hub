@@ -4,7 +4,7 @@
  * HTTP routes (registered by index.js) for list/install/uninstall/download.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-skill-hub',
+  id: '@local/dsh-intranet-skill-hub',
   factory(require) {
     const React = require('react')
     const { useEffect, useRef, useState } = React
@@ -63,8 +63,8 @@ window.__ModuleLoader__.load({
         saving: 'Saving…',
       },
       zh: {
-        nav: '内网 Skill',
-        title: '内网 Skill',
+        nav: '内网技能管理',
+        title: '内网技能管理',
         intro: '浏览分发服务器上的 skill，可安装、更新、卸载或下载到本地。',
         serverUrl: '网站地址',
         serverUrlHint: '分发服务器地址，例如 http://192.168.1.10:8000/skills',
@@ -628,10 +628,10 @@ window.__ModuleLoader__.load({
 `
     function ensureCss() {
       if (typeof document === 'undefined') return
-      const id = '@local/dsh-skill-hub/skill-hub.css'
+      const id = '@local/dsh-intranet-skill-hub/skill-hub.css'
       if (document.querySelector(`style[data-plugin-css="${id}"]`) === null) {
         const tag = document.createElement('style')
-        tag.dataset.plugin = '@local/dsh-skill-hub'
+        tag.dataset.plugin = '@local/dsh-intranet-skill-hub'
         tag.dataset.pluginCss = id
         tag.textContent = CSS
         document.head.appendChild(tag)
@@ -642,7 +642,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         ensureCss()
-        ctx.effect(() => ctx.locale.register(NS, { zh: dict.zh, en: dict.en }), 'dsh-skill-hub: dictionaries')
+        ctx.effect(() => ctx.locale.register(NS, { zh: dict.zh, en: dict.en }), 'dsh-intranet-skill-hub: dictionaries')
         const t = ctx.locale.bind(NS)
         ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',

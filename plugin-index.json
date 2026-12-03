@@ -15,9 +15,9 @@
   },
   "plugins": [
     {
-      "name": "@local/dsh-skill-hub",
+      "name": "@local/dsh-intranet-skill-hub",
       "title": {
-        "zh": "内网 Skill 管理",
+        "zh": "内网技能管理",
         "en": "Intranet Skill Manager"
       },
       "description": {
@@ -25,9 +25,9 @@
         "en": "A DSH settings-page plugin for skill-dist-server: browse the manifest, install/update/uninstall/download/publish skills, with auto-update."
       },
       "author": "git_xuliang",
-      "homepage": "https://gitee.com/git_xuliang/dsh-skill-hub",
+      "homepage": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub",
       "repository": {
-        "url": "https://gitee.com/git_xuliang/dsh-skill-hub"
+        "url": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub"
       },
       "icon": "icon.svg",
       "metadata": {
@@ -39,7 +39,7 @@
           "publishTimestamp": 1796275868,
           "source": {
             "type": "git",
-            "url": "https://gitee.com/git_xuliang/dsh-skill-hub.git",
+            "url": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git",
             "commit": "ef1af930fd0b08c74c55f741866166d55df1bbcf"
           }
         },
@@ -48,7 +48,7 @@
           "publishTimestamp": 1796275038,
           "source": {
             "type": "git",
-            "url": "https://gitee.com/git_xuliang/dsh-skill-hub.git",
+            "url": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git",
             "commit": "739a06249be8ac082544de8a7bf25727f6dfba2c"
           }
         }

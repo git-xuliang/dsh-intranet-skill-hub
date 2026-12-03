@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "内网 Skill",
+    "title": "内网技能管理",
     "description": "与 skill-dist-server 配套的内网技能管理插件：查看清单、安装/刷新/卸载技能，凭发布令牌发布本地技能。",
     "detail": "docs/DETAIL.md"
   }
