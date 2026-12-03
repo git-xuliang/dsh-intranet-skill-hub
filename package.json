@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-skill-hub",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Intranet skill distribution / install / uninstall tool for DSH, compatible with skill-dist-server.",

@@ -31,6 +31,9 @@ window.__ModuleLoader__.load({
         autoUpdateDone: 'Auto-updated: {names}',
         siteUpdated: 'Site last updated: {at}',
         skillUpdated: 'Skill updated: {at}',
+        search: 'Search skills by name or description…',
+        summary: '{total} total · {installed} installed · {updates} updatable',
+        clearSearch: 'Clear',
         refresh: 'Refresh list',
         loading: 'Loading…',
         install: 'Install',
@@ -75,6 +78,9 @@ window.__ModuleLoader__.load({
         autoUpdateDone: '已自动更新：{names}',
         siteUpdated: '网站最后更新：{at}',
         skillUpdated: '本 skill 更新于：{at}',
+        search: '按名称或描述搜索 skill…',
+        summary: '共 {total} 个 · 已安装 {installed} 个 · 可更新 {updates} 个',
+        clearSearch: '清除',
         refresh: '刷新列表',
         loading: '加载中…',
         install: '安装',
@@ -178,6 +184,7 @@ window.__ModuleLoader__.load({
       const [siteUpdatedAt, setSiteUpdatedAt] = useState('')
       const [selected, setSelected] = useState(() => new Set())
       const [progress, setProgress] = useState({})
+      const [query, setQuery] = useState('')
       // In-app confirm dialog state; replaces the native window.confirm so the
       // styling matches DSH and the skill name always renders correctly.
       const [confirm, setConfirm] = useState(null) // { names: string[] }
@@ -307,11 +314,11 @@ window.__ModuleLoader__.load({
       }
 
       function selectAll() {
-        setSelected(new Set(skills.map((s) => s.name)))
+        setSelected(new Set(visible.map((s) => s.name)))
       }
 
       function invert() {
-        setSelected((prev) => new Set(skills.map((s) => s.name).filter((n) => !prev.has(n))))
+        setSelected((prev) => new Set(visible.map((s) => s.name).filter((n) => !prev.has(n))))
       }
 
       async function run(action, names, messageKey) {
@@ -396,6 +403,14 @@ window.__ModuleLoader__.load({
       const anySelected = selected.size > 0
       const selectedNames = Array.from(selected)
       const busyAll = !!busy
+      // Filter by name/description (case-insensitive). Counts are computed from
+      // the full list so the summary stays stable while searching.
+      const q = query.trim().toLowerCase()
+      const visible = q
+        ? skills.filter((s) => (s.name || '').toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q))
+        : skills
+      const installedCount = skills.filter((s) => s.installed).length
+      const updatableCount = skills.filter((s) => s.installed && !s.upToDate).length
 
       function installLabel(skill) {
         if (skill.installed && skill.upToDate) return t('installed')
@@ -407,6 +422,25 @@ window.__ModuleLoader__.load({
         h('h2', { className: `${PREFIX}heading` }, t('title')),
         h('p', { className: `${PREFIX}intro` }, t('intro')),
         siteUpdatedAt ? h('p', { className: `${PREFIX}siteTime` }, fmt(t('siteUpdated'), { at: siteUpdatedAt })) : null,
+        h('p', { className: `${PREFIX}summary` },
+          fmt(t('summary'), { total: skills.length, installed: installedCount, updates: updatableCount }),
+        ),
+        h('div', { className: `${PREFIX}searchbar` },
+          h('input', {
+            type: 'search',
+            className: `${PREFIX}searchInput`,
+            value: query,
+            placeholder: t('search'),
+            spellCheck: false,
+            onChange: (e) => setQuery(e.target.value),
+          }),
+          q
+            ? h('button', {
+              type: 'button', className: `${PREFIX}button`,
+              onClick: () => setQuery(''),
+            }, t('clearSearch'))
+            : null,
+        ),
         h('div', { className: `${PREFIX}serverbar` },
           h('label', { className: `${PREFIX}serverLabel`, htmlFor: 'skillhub-server-url' }, t('serverUrl')),
           h('input', {
@@ -458,9 +492,9 @@ window.__ModuleLoader__.load({
           }, t('uninstall')),
           status ? h('span', { className: `${PREFIX}status`, role: 'status' }, status) : null,
         ),
-        skills.length === 0
-          ? h('p', { className: `${PREFIX}empty` }, t('empty'))
-          : h('ul', { className: `${PREFIX}list` }, skills.map((skill) => {
+        visible.length === 0
+          ? h('p', { className: `${PREFIX}empty` }, q ? t('empty') : t('empty'))
+          : h('ul', { className: `${PREFIX}list` }, visible.map((skill) => {
             const checked = selected.has(skill.name)
             const pg = progress[skill.name]
             let badge = ''
@@ -549,6 +583,11 @@ window.__ModuleLoader__.load({
 .${PREFIX}heading{margin:0;font-size:18px;font-weight:600}
 .${PREFIX}intro{color:var(--dsw-alias-label-tertiary);margin:0;font-size:13px}
 .${PREFIX}siteTime{color:var(--dsw-alias-label-tertiary);margin:0;font-size:12px}
+.${PREFIX}summary{color:var(--dsw-alias-label-secondary);margin:0;font-size:12px;font-weight:500}
+.${PREFIX}searchbar{display:flex;align-items:center;gap:8px}
+.${PREFIX}searchInput{flex:1;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:20px;background:var(--dsw-alias-bg-base);border:.5px solid var(--dsw-alias-border-l2);border-radius:6px;padding:6px 10px}
+.${PREFIX}searchInput::placeholder{color:var(--dsw-alias-label-tertiary)}
+.${PREFIX}searchInput:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:1px}
 .${PREFIX}serverbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-fill-tertiary)}
 .${PREFIX}autobar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:10px;cursor:pointer}
 .${PREFIX}autoCheck{accent-color:var(--dsw-alias-state-business-primary)}
