@@ -127,17 +127,26 @@ Error: ERR_PNPM_UNEXPECTED_STORE
 
 **推荐解法：让 DSH 用回它自己的那套 pnpm（跟创建 `node_modules` 的完全一致）。** 也就是上面的**方案 B**——做 `~/.dsh/bin/pnpm` shim 并在 `~/.dsh/profiles/web/cordis.patch.yml` 里把 `pnpmCommand` 指向它，重启 dsh-web 后在面板里安装。这样不会出现 store 不一致。
 
-**如果就想用系统 pnpm**，二选一：
+**如果就想用系统 pnpm**：DSH 面板是用「清理过的环境变量」启动 pnpm 的，`--global` 配置有时读不到，所以最稳的是把 store 路径写进 **profile 自己的 `.npmrc`**（pnpm 一定会在工作目录读到它）：
 
 ```bash
-# 方式 1：让 pnpm 继续用原来的 store 路径（保留现有 node_modules）
-pnpm config set store-dir /home/xul/.local/share/pnpm/store/v10 --global
-
-# 方式 2：把 profile 依赖重装一遍，重新链接到新 store
-cd ~/.dsh/profiles/web && pnpm install
+mkdir -p ~/.dsh/profiles/web
+echo 'store-dir=/home/xul/.local/share/pnpm/store/v10' >> ~/.dsh/profiles/web/.npmrc
 ```
 
-改完在插件面板重试 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git`。
+这行的意思是「继续使用当初链接 `node_modules` 的那个 store」，不删任何东西。然后在插件面板重试 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git`。
+
+如果仍然报错（说明当前 pnpm 的体积/版本确实不认这个 store），就对整个 profile 重装一次依赖，让 `node_modules` 重新链接到当前 store：
+
+```bash
+cd ~/.dsh/profiles/web
+rm -rf node_modules
+pnpm install
+```
+
+⚠️ 这会重装该 profile 的所有插件依赖，可能要重新启用个别插件；执行前先确认 `package.json` / `pnpm-lock.yaml` 完好。
+
+> 排查小命令：`cd ~/.dsh/profiles/web && pnpm config get store-dir` 看当前 pnpm 认为的 store 路径；报错里 `currently linked from the store at ...` 就是 `node_modules` 实际链接的 store。两者不一致就是这个错。
 
 > 一句话区分：`ENOENT` = 找不到 pnpm（PATH 问题）；`ERR_PNPM_UNEXPECTED_STORE` = 找到了 pnpm 但 store 对不上（版本/路径问题）。两者都建议直接走「方案 B」一次性根治。
 
