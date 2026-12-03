@@ -52,6 +52,8 @@ git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
   git+https://gitee.com/git_xuliang/dsh-skill-hub.git
   ```
 
+- **必须带 `git+` 前缀**：`pnpm add https://gitee.com/git_xuliang/dsh-skill-hub`（少了 `git+`）会被 pnpm 当成 tarball 下载，报 `ERR_PNPM_TARBALL_EXTRACT: Invalid checksum for TAR header`。Git 仓库地址一定要写成 `git+https://...`。再次强调：**最省事的方式是在 DSH 插件管理界面里安装**，地址填 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git`，由 DSH 用内置 pnpm 处理，不用自己敲命令。
+
 ## 配置
 
 进入 **设置 → 内网 Skill（Intranet Skill Manager）**：
