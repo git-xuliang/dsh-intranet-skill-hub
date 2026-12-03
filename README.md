@@ -114,6 +114,33 @@ chmod +x ~/.dsh/bin/pnpm
 
 > 上面两种方案任选其一即可。装好后按「配置」章节填自己的内网网站地址。
 
+### `ERR_PNPM_UNEXPECTED_STORE`（store 位置不一致）
+
+这个错误不是地址问题，是 **pnpm 版本/仓库位置不一致**：profile 里的 `node_modules` 是用某个 pnpm 从 `~/.local/share/pnpm/store/v10` 链接出来的，而当前执行的 pnpm（常见于刚用 `corepack enable` 或 `npm i -g pnpm` 换了大版本）指向了另一个 store。常见报错：
+
+```
+Error: ERR_PNPM_UNEXPECTED_STORE
+  × Unexpected store location
+  help: The dependencies at "/home/xul/.dsh/profiles/web/node_modules" are currently linked from the store at "/home/xul/.local/share/pnpm/store/v10".
+        If you want to use the new store location, reinstall your dependencies with "pnpm install".
+```
+
+**推荐解法：让 DSH 用回它自己的那套 pnpm（跟创建 `node_modules` 的完全一致）。** 也就是上面的**方案 B**——做 `~/.dsh/bin/pnpm` shim 并在 `~/.dsh/profiles/web/cordis.patch.yml` 里把 `pnpmCommand` 指向它，重启 dsh-web 后在面板里安装。这样不会出现 store 不一致。
+
+**如果就想用系统 pnpm**，二选一：
+
+```bash
+# 方式 1：让 pnpm 继续用原来的 store 路径（保留现有 node_modules）
+pnpm config set store-dir /home/xul/.local/share/pnpm/store/v10 --global
+
+# 方式 2：把 profile 依赖重装一遍，重新链接到新 store
+cd ~/.dsh/profiles/web && pnpm install
+```
+
+改完在插件面板重试 `git+https://gitee.com/git_xuliang/dsh-skill-hub.git`。
+
+> 一句话区分：`ENOENT` = 找不到 pnpm（PATH 问题）；`ERR_PNPM_UNEXPECTED_STORE` = 找到了 pnpm 但 store 对不上（版本/路径问题）。两者都建议直接走「方案 B」一次性根治。
+
 ## 配置
 
 进入 **设置 → 内网 Skill（Intranet Skill Manager）**：
