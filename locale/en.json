@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Intranet Skill Manager",
-    "description": "Intranet skill manager built on skill-dist-server: list, install, refresh, uninstall and download skills, and publish local skills with a write token.",
+    "title": "Intranet Skills",
+    "description": "Intranet skills plugin built on skill-dist-server: list, install, refresh, uninstall and download skills, and publish local skills with a write token.",
     "detail": "docs/DETAIL.md"
   }
 }

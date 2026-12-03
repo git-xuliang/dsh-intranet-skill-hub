@@ -16,8 +16,8 @@ window.__ModuleLoader__.load({
 
     const dict = {
       en: {
-        nav: 'Intranet Skill Manager',
-        title: 'Intranet Skill Manager',
+        nav: 'Intranet Skills',
+        title: 'Intranet Skills',
         intro: 'Browse skills on the distribution server and install, update, uninstall or download them.',
         serverUrl: 'Server address',
         serverUrlHint: 'skill-dist-server base URL, e.g. http://192.168.1.10:8000/skills',
@@ -63,8 +63,8 @@ window.__ModuleLoader__.load({
         saving: 'Saving…',
       },
       zh: {
-        nav: '内网技能管理',
-        title: '内网技能管理',
+        nav: '内网技能',
+        title: '内网技能',
         intro: '浏览分发服务器上的 skill，可安装、更新、卸载或下载到本地。',
         serverUrl: '网站地址',
         serverUrlHint: '分发服务器地址，例如 http://192.168.1.10:8000/skills',

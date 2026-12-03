@@ -5,8 +5,8 @@
     "en": "Intranet plugins"
   },
   "description": {
-    "zh": "自建 DSH 插件索引，提供内网 Skill 管理插件的可更新安装。",
-    "en": "Self-hosted DSH plugin index with updatable installs for the intranet skill manager."
+    "zh": "自建 DSH 插件索引，提供内网技能插件的可更新安装。",
+    "en": "Self-hosted DSH plugin index with updatable installs for the intranet skills plugin."
   },
   "metadata": {
     "categories": {},
@@ -17,8 +17,8 @@
     {
       "name": "@local/dsh-intranet-skill-hub",
       "title": {
-        "zh": "内网技能管理",
-        "en": "Intranet Skill Manager"
+        "zh": "内网技能",
+        "en": "Intranet Skills"
       },
       "description": {
         "zh": "配合 skill-dist-server 的 DSH 设置页插件：查看清单、安装/更新/卸载/下载/发布 skill，支持自动更新。",
