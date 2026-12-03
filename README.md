@@ -36,6 +36,22 @@ git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
 
 > 说明：设置页 UI 依赖 DSH 的 Web 载体（webServer 同源路由）。在 Electron 桌面端以 `file://` 加载时，页面可能拿不到这些接口；此时 `skill_hub` 智能体工具仍然可用。
 
+### 安装排障（常见错误）
+
+- **`spawn pnpm ENOENT` / 退出码 127**：系统 PATH 里没有 `pnpm`。请优先用 DSH 的「插件管理 → 安装外部组合包」，由 DSH 用自带的 pnpm 安装；不要在普通终端里直接敲 `pnpm add`。若确实要在终端装，使用 DSH 内置 pnpm：
+
+  ```powershell
+  $node  = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
+  $pnpm = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs"
+  & $node $pnpm add git+https://gitee.com/git_xuliang/dsh-skill-hub.git
+  ```
+
+- **SSH 地址连不上**：`git+ssh://git@gitee.com/...` 需要本机配置 Gitee SSH key（且首次需确认主机指纹），否则会失败。**公开仓库用 HTTPS 地址即可**，无需任何凭据：
+
+  ```
+  git+https://gitee.com/git_xuliang/dsh-skill-hub.git
+  ```
+
 ## 配置
 
 进入 **设置 → 内网 Skill（Intranet Skill Manager）**：
