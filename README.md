@@ -36,6 +36,23 @@ git+https://gitee.com/git_xuliang/dsh-skill-hub.git#<完整40位提交SHA>
 
 > 说明：设置页 UI 依赖 DSH 的 Web 载体（webServer 同源路由）。在 Electron 桌面端以 `file://` 加载时，页面可能拿不到这些接口；此时 `skill_hub` 智能体工具仍然可用。
 
+## 更新（通过插件市场索引，带更新提示）
+
+仓库提供了一份符合 DSH 插件市场索引格式 1 的 [`plugin-index.json`](plugin-index.json)，每个版本都锁定了 Git 提交。添加一次索引后，DSH 的**发现 / Discover** 页会比对版本、显示「有更新」，并可一键升级（内部用新 commit 重装，失败自动回滚）。
+
+**一次性配置：**
+
+1. 打开 DSH Web 侧栏 → **插件** → 在**实验性插件**下启用 **自定义插件索引**（启用后会出现「已安装 / 发现」两个标签页）。
+2. 在**发现**页添加索引源，地址填：
+
+   ```
+   https://gitee.com/git_xuliang/dsh-skill-hub/raw/main/plugin-index.json
+   ```
+
+**以后我发布新版本时**，会在 `plugin-index.json` 里新增一个版本条目（新的 `version`、`publishTimestamp`，以及锁定到新提交的 `commit`）。你无需改地址，打开**发现**页即可看到更新提示并一键升级。
+
+> 如果没有启用插件市场，也可以直接卸载后重新用上面的 Git 地址安装；或把安装地址换成带 `#<完整40位提交SHA>` 的锁定形式。DSH 本身不会在后台自动更新插件，也不会主动推送通知——更新由你在插件页 / 发现页手动触发。
+
 ### 安装排障（常见错误）
 
 - **`spawn pnpm ENOENT` / 退出码 127**：系统 PATH 里没有 `pnpm`。请优先用 DSH 的「插件管理 → 安装外部组合包」，由 DSH 用自带的 pnpm 安装；不要在普通终端里直接敲 `pnpm add`。若确实要在终端装，使用 DSH 内置 pnpm：
@@ -124,6 +141,7 @@ chmod +x ~/.dsh/bin/pnpm
 | `cordis.patch.yml` | bundle 注入声明与默认配置 |
 | `package.json` | bundle 清单与 `dsh.bundle` / `dsh.client` 声明 |
 | `locale/`, `icon.svg`, `docs/` | 多语言文案、图标、详情页 |
+| `plugin-index.json` | DSH 插件市场索引（格式 1），供「发现」页显示更新提示与一键升级 |
 
 ## 协议兼容
 
