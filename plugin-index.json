@@ -25,9 +25,9 @@
         "en": "A DSH settings-page plugin for skill-dist-server: browse the manifest, install/update/uninstall/download/publish skills, with auto-update."
       },
       "author": "git_xuliang",
-      "homepage": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub",
+      "homepage": "https://github.com/git-xuliang/dsh-intranet-skill-hub",
       "repository": {
-        "url": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub"
+        "url": "https://github.com/git-xuliang/dsh-intranet-skill-hub"
       },
       "icon": "icon.svg",
       "metadata": {

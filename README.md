@@ -15,22 +15,33 @@
 
 ## 一键安装
 
-在 DSH「插件管理 → 安装外部组合包」填入 Git 地址：
+本项目在两个镜像同步维护，内容完全一致，任选其一：
+
+| 镜像 | 地址 | 适合 |
+| --- | --- | --- |
+| GitHub | `https://github.com/git-xuliang/dsh-intranet-skill-hub` | 从 dsh-market 收录安装 / 海外 |
+| Gitee | `https://gitee.com/git_xuliang/dsh-intranet-skill-hub` | 国内访问更快 |
+
+在 DSH「插件管理 → 安装外部组合包」填入 Git 地址（把 `<host>` 换成 `github.com/git-xuliang` 或 `gitee.com/git_xuliang`）：
 
 ```
-git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git
+git+https://<host>/dsh-intranet-skill-hub.git
 ```
 
-固定到某版本（推荐，避免后续变更影响）：
+固定到某个提交（推荐，便于审计与可复现更新）：
 
 ```
-git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git#<完整40位提交SHA>
+git+https://<host>/dsh-intranet-skill-hub.git#<完整40位提交SHA>
 ```
 
-也可让智能体执行：用 `plugin_manager` 安装 `git+https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git`。
+也可让智能体执行，例如：`用 plugin_manager 安装 git+https://github.com/git-xuliang/dsh-intranet-skill-hub.git`。
 
-> 必须带 `git+` 前缀；公开仓库用 HTTPS 即可，无需 SSH key 或任何凭据。
+> 必须带 `git+` 前缀；公开仓库用 HTTPS 即可，无需 SSH key 或任何凭据。仓库根目录的 `push-both.sh` 可一次推送到两端并校验一致性。
 > 设置页 UI 依赖 DSH Web 载体的同源路由，Electron 桌面端以 `file://` 加载时接口可能不可用，但 `skill_hub` 工具始终可用。
+
+## 为什么收录在 dsh-market
+
+安装插件这一步本身依赖 pnpm。DSH 桌面板由启动器注入自带 pnpm，而 Web 板从 PATH 找 `pnpm`——PATH 里没有就会报 `spawn pnpm ENOENT`。从 dsh-market 安装时，市场会复用宿主注入的 pnpm，或自动 `corepack enable` / `npm i -g pnpm` 补齐环境，无需手动配置。这也是推荐从市场安装的原因。
 
 ## 更新提示
 
