@@ -541,6 +541,17 @@ function registerWebRoutes(ctx, ops) {
     }
     const wrap = (fn) => async (req, res) => {
       try {
+        // Reject requests DSH does not trust. Without this fence, any web page
+        // open in the browser could call these local HTTP routes.
+        const connection = ctx.connection
+        if (connection && typeof connection.requestRejection === 'function') {
+          const rejection = connection.requestRejection(req)
+          if (rejection !== undefined) {
+            res.statusCode = rejection
+            res.end()
+            return
+          }
+        }
         await fn(req, res)
       } catch (err) {
         json(res, 500, { ok: false, error: humanError(err) })
@@ -594,7 +605,7 @@ function registerWebRoutes(ctx, ops) {
   }, 'skill-hub web routes')
 }
 
-export const inject = ['tools', 'credentials', 'webServer']
+export const inject = ['tools', 'credentials', 'webServer', 'connection']
 
 export function apply(ctx, config) {
   const ops = createOperations(ctx, config)
