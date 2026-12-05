@@ -40,6 +40,15 @@
       },
       "versions": [
         {
+          "version": "1.0.5",
+          "publishTimestamp": 1796477823,
+          "source": {
+            "type": "git",
+            "url": "https://gitee.com/git_xuliang/dsh-intranet-skill-hub.git",
+            "commit": "0b1f0dfc4429f16f5a0c1b60b4b2767f70ffd900"
+          }
+        },
+        {
           "version": "1.0.4",
           "publishTimestamp": 1796279502,
           "source": {
