@@ -27,6 +27,19 @@
 
 npm 包名与 GitHub 仓库 `package.json` 中的 `name` 一致，`repository` 字段指向本仓库，因此 dsh-market 的 npm 映射探测可自动识别。
 
+## 发新版（维护者）
+
+推送 `v*` 标签即自动发布到 npm（GitHub Actions，见 `.github/workflows/publish.yml`，仓库 secret `NPM_TOKEN`）：
+
+```
+# 1. 改 package.json 的 version（例如 1.0.7），同步更新 plugin-index.json
+# 2. 提交后打标签并推送
+git tag v1.0.7
+git push origin main --tags
+```
+
+标签里的版本号必须与 `package.json` 的 `version` 完全一致，否则校验步骤会拒绝发布。CI 会用 `npm publish --access public` 发布到 npm；约 1 分钟后 `https://registry.npmjs.org/dsh-intranet-skill-hub` 可见新版本。
+
 ## 从 Git 仓库安装
 
 本项目在两个镜像同步维护，内容完全一致，任选其一：
