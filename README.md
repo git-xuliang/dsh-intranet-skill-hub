@@ -32,7 +32,7 @@ npm 包名与 GitHub 仓库 `package.json` 中的 `name` 一致，`repository` �
 推送 `v*` 标签即自动发布到 npm（GitHub Actions，见 `.github/workflows/publish.yml`，采用 npm Trusted Publishing / OIDC，**无需任何 token 或 secret**）：
 
 ```
-# 1. 改 package.json 的 version（例如 1.0.8），同步更新 plugin-index.json
+# 1. 改 package.json 的 version（例如 1.0.10）
 # 2. 提交后打标签并推送
 git tag v1.0.8
 git push github main --tags
@@ -74,9 +74,9 @@ git+https://<host>/dsh-intranet-skill-hub.git#<完整40位提交SHA>
 
 ## 更新提示
 
-仓库提供符合 DSH 插件市场索引格式 1 的 [`plugin-index.json`](plugin-index.json)，每个版本锁定 Git 提交。启用 DSH 的实验性「自定义插件索引」并在「发现」页添加一次索引源后，即可看到版本更新并一键升级（失败自动回滚）。
+从 npm 方式安装（dsh-market 收录即如此）后，有新版本时插件页的更新按钮会直接显示版本号（如 `更新 v1.0.11`）；点击即可升级。这一机制直接读 npm registry，无需任何额外索引配置。
 
-> DSH 不会后台自动更新插件，也不会主动推送通知——更新由用户在插件页 / 发现页手动触发。分支地址安装不显示更新提示，需用上面的固定提交地址。
+> DSH 不会后台自动更新插件，也不会主动推送通知——更新由用户在插件页手动触发。裸 git 分支地址安装不显示更新提示。
 
 ## 配置
 
@@ -98,7 +98,6 @@ git+https://<host>/dsh-intranet-skill-hub.git#<完整40位提交SHA>
 | `cordis.patch.yml` | bundle 注入声明与默认配置 |
 | `package.json` | bundle 清单与 `dsh.bundle` / `dsh.client` 声明 |
 | `locale/`, `icon.svg`, `docs/` | 多语言文案、图标、详情页 |
-| `plugin-index.json` | DSH 插件市场索引（格式 1） |
 
 ## 协议兼容
 
