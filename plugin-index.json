@@ -15,7 +15,7 @@
   },
   "plugins": [
     {
-      "name": "@local/dsh-intranet-skill-hub",
+      "name": "dsh-intranet-skill-hub",
       "title": {
         "zh": "内网技能",
         "en": "Intranet Skills"
@@ -39,6 +39,14 @@
         ]
       },
       "versions": [
+        {
+          "version": "1.0.6",
+          "publishTimestamp": 1796616024,
+          "source": {
+            "type": "npm",
+            "version": "1.0.6"
+          }
+        },
         {
           "version": "1.0.5",
           "publishTimestamp": 1796477823,

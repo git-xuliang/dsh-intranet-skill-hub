@@ -4,7 +4,7 @@
  * HTTP routes (registered by index.js) for list/install/uninstall/download.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-intranet-skill-hub',
+  id: 'dsh-intranet-skill-hub',
   factory(require) {
     const React = require('react')
     const { useEffect, useRef, useState } = React
@@ -628,10 +628,10 @@ window.__ModuleLoader__.load({
 `
     function ensureCss() {
       if (typeof document === 'undefined') return
-      const id = '@local/dsh-intranet-skill-hub/skill-hub.css'
+      const id = 'dsh-intranet-skill-hub/skill-hub.css'
       if (document.querySelector(`style[data-plugin-css="${id}"]`) === null) {
         const tag = document.createElement('style')
-        tag.dataset.plugin = '@local/dsh-intranet-skill-hub'
+        tag.dataset.plugin = 'dsh-intranet-skill-hub'
         tag.dataset.pluginCss = id
         tag.textContent = CSS
         document.head.appendChild(tag)

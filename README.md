@@ -13,7 +13,19 @@
 - 自动更新开关（默认关闭）：开启后 DSH 启动时自动更新已安装技能
 - 网站地址可在设置页顶部随时修改，保存在 `~/.dsh/skill-hub-config.json`
 
-## 一键安装
+## 一键安装（推荐：npm）
+
+已发布到 npm：**https://www.npmjs.com/package/dsh-intranet-skill-hub**
+
+从 dsh-market 收录安装即可自动走 npm 镜像，无需 GitHub 代理；也可让智能体执行：
+
+```
+用 plugin_manager 安装 dsh-intranet-skill-hub@1.0.6
+```
+
+npm 包名与 GitHub 仓库 `package.json` 中的 `name` 一致，`repository` 字段指向本仓库，因此 dsh-market 的 npm 映射探测可自动识别。
+
+## 从 Git 仓库安装
 
 本项目在两个镜像同步维护，内容完全一致，任选其一：
 

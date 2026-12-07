@@ -1,14 +1,32 @@
 {
-  "name": "@local/dsh-intranet-skill-hub",
-  "version": "1.0.5",
-  "private": true,
+  "name": "dsh-intranet-skill-hub",
+  "version": "1.0.6",
   "type": "module",
   "description": "Intranet skill distribution / install / uninstall tool for DSH, compatible with skill-dist-server.",
+  "license": "MIT",
+  "author": "git_xuliang",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/git-xuliang/dsh-intranet-skill-hub.git"
+  },
+  "homepage": "https://github.com/git-xuliang/dsh-intranet-skill-hub#readme",
+  "bugs": {
+    "url": "https://github.com/git-xuliang/dsh-intranet-skill-hub/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "skill",
+    "skill-dist-server",
+    "intranet"
+  ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
@@ -17,8 +35,14 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
-    "icon.svg"
+    "icon.svg",
+    "README.md",
+    "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1 <5.0.0",
     "@deepseek-ai/schemastery": ">=3.0.0 <4.0.0"

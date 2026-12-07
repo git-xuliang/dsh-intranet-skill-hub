@@ -1,6 +1,6 @@
 - insert:
     - id: skill-hub
-      name: '@local/dsh-intranet-skill-hub'
+      name: 'dsh-intranet-skill-hub'
       config:
         serverUrl: 'http://192.168.1.10:8000/skills'
         # skillsDir intentionally omitted: defaults to ~/.agents/skills on every OS
