@@ -27,6 +27,24 @@ try {
   }
 }
 
+// Module-level, per-process progress state. Keyed by operation token so the UI
+// can poll /progress while install/update runs. Bounded: each entry self-expires.
+const progressStore = new Map()
+function progressSet(token, data) {
+  if (!token) return
+  progressStore.set(token, { ts: Date.now(), ...data })
+}
+function progressGet(token) {
+  if (!token) return null
+  const p = progressStore.get(token)
+  if (!p) return null
+  if (Date.now() - p.ts > 10 * 60 * 1000) { progressStore.delete(token); return null }
+  return p
+}
+function progressClear(token) {
+  if (token) progressStore.delete(token)
+}
+
 const DEFAULTS = {
   serverUrl: 'http://192.168.1.10:8000/skills',
   // Portable default: ~/.agents/skills on every OS (Windows: C:\Users\<user>\.agents\skills).
@@ -216,6 +234,25 @@ function humanError(err) {
 }
 
 /**
+ * Full diagnostic text for an error. The UI shows this verbatim (in red) so a
+ * colleague can actually see code/syscall/path/stack instead of a bare message
+ * like "EPERM: operation not permitted, rename ...".
+ */
+function fullError(err) {
+  if (!(err instanceof Error)) return String(err)
+  const parts = [`${err.name}: ${err.message}`]
+  for (const key of ['code', 'errno', 'syscall', 'path', 'dest']) {
+    const v = err[key]
+    if (v !== undefined && v !== null && v !== '') parts.push(`${key}: ${v}`)
+  }
+  if (err.stack) {
+    const lines = String(err.stack).split('\n').slice(1).map((s) => s.trim()).filter(Boolean)
+    if (lines.length) parts.push(`stack:\n${lines.join('\n')}`)
+  }
+  return parts.join('\n')
+}
+
+/**
  * The single implementation of every skill-hub operation. Both the agent tool
  * and the browser settings page call into these functions, so behavior cannot
  * drift between the two callers.
@@ -291,7 +328,11 @@ export function createOperations(ctx, inputConfig) {
     }
   }
 
-  async function install(names, all) {
+  async function install(names, all, token) {
+    const report = (phase, current, total, name, extra) => progressSet(token, {
+      phase, current, total, name: name || '', ...(extra || {}),
+    })
+    report('fetch', 0, 0, '')
     const remote = await fetchManifest(cfg)
     const remoteSkills = remote.skills || {}
     const target = await targetDir()
@@ -315,17 +356,30 @@ export function createOperations(ctx, inputConfig) {
     }
 
     const installed = []
+    const total = changed.length
+    let current = 0
     for (const name of changed) {
-      const meta = remoteSkills[name]
-      if (!meta?.archive || !safeName(meta.archive)) throw new Error(`bad archive name for ${name}`)
-      const pkg = await httpFetch(joinUrl(cfg.serverUrl, `/files/${meta.archive}`)).then((r) => r.arrayBuffer())
-      const buf = Buffer.from(pkg)
-      const digest = sha256(buf)
-      if (digest !== meta.sha256) {
-        throw new Error(`SHA256 mismatch for ${name}: expected ${meta.sha256}, got ${digest}`)
+      current += 1
+      try {
+        report('download', current, total, name)
+        const meta = remoteSkills[name]
+        if (!meta?.archive || !safeName(meta.archive)) throw new Error(`bad archive name for ${name}`)
+        const pkg = await httpFetch(joinUrl(cfg.serverUrl, `/files/${meta.archive}`)).then((r) => r.arrayBuffer())
+        const buf = Buffer.from(pkg)
+        const digest = sha256(buf)
+        if (digest !== meta.sha256) {
+          throw new Error(`SHA256 mismatch for ${name}: expected ${meta.sha256}, got ${digest}`)
+        }
+        report('extract', current, total, name)
+        await extractSkill(buf, target, name)
+        installed.push(name)
+        report('done', current, total, name)
+      } catch (err) {
+        // Attach which skill failed so the red error box is actionable.
+        const wrapped = new Error(`[${name}] ${fullError(err)}`)
+        wrapped.cause = err
+        throw wrapped
       }
-      await extractSkill(buf, target, name)
-      installed.push(name)
     }
 
     const newLocal = { ...local, ...remote }
@@ -334,6 +388,7 @@ export function createOperations(ctx, inputConfig) {
       newLocal.skills[name] = remoteSkills[name]
     }
     await writeLocalManifest(target, newLocal)
+    report('finish', total, total, '')
     return { installed, skipped: namesToInstall.filter((n) => !changed.includes(n)), version: remote.version || '' }
   }
 
@@ -342,7 +397,7 @@ export function createOperations(ctx, inputConfig) {
    * update available. Never installs a skill that isn't on disk. Used when the
    * "auto update" switch is on (the UI calls this before refreshing the list).
    */
-  async function autoUpdate() {
+  async function autoUpdate(token) {
     const remote = await fetchManifest(cfg)
     const remoteSkills = remote.skills || {}
     const target = await targetDir()
@@ -355,7 +410,7 @@ export function createOperations(ctx, inputConfig) {
     if (!outdated.length) {
       return { updated: [], skipped: [], message: 'all installed skills are up to date' }
     }
-    const result = await install(outdated)
+    const result = await install(outdated, false, token)
     return { updated: result.installed || [], skipped: result.skipped || [], version: result.version || '' }
   }
 
@@ -511,7 +566,34 @@ export function createOperations(ctx, inputConfig) {
     return getConfig()
   }
 
-  return { list, install, autoUpdate, uninstall, download, publish, getConfig, setConfig, config: cfg }
+  function getProgress(token) {
+    return progressGet(token) || { phase: 'idle', current: 0, total: 0, name: '' }
+  }
+  // Update only the named skills that are actually installed AND outdated.
+  // Non-installed or already-current skills are reported as skipped.
+  async function updateSelected(names, token) {
+    const remote = await fetchManifest(cfg)
+    const remoteSkills = remote.skills || {}
+    const target = await targetDir()
+    const local = await readLocalManifest(target)
+    const wanted = (names || []).map((n) => String(n).trim()).filter(Boolean)
+    const outdated = []
+    for (const name of wanted) {
+      const meta = remoteSkills[name]
+      if (!meta) continue
+      const { onDisk, upToDate } = await checkFreshness(name, meta, target, local)
+      if (onDisk && !upToDate) outdated.push(name)
+    }
+    if (!outdated.length) return { updated: [], skipped: wanted, version: remote.version || '' }
+    const result = await install(outdated, false, token)
+    return {
+      updated: result.installed || [],
+      skipped: wanted.filter((n) => !outdated.includes(n)),
+      version: result.version || '',
+    }
+  }
+
+  return { list, install, autoUpdate, updateSelected, uninstall, download, publish, getConfig, setConfig, getProgress, config: cfg }
 }
 
 async function readBody(req, limit = 4 * 1024 * 1024) {
@@ -554,7 +636,7 @@ function registerWebRoutes(ctx, ops) {
         }
         await fn(req, res)
       } catch (err) {
-        json(res, 500, { ok: false, error: humanError(err) })
+        json(res, 500, { ok: false, error: humanError(err), detail: fullError(err) })
       }
     }
     const routes = [
@@ -567,11 +649,24 @@ function registerWebRoutes(ctx, ops) {
         }
       }) },
       { kind: 'exact', path: `${WEB_PREFIX}/list`, handler: wrap(async (_req, res) => json(res, 200, await ops.list())) },
-      { kind: 'exact', path: `${WEB_PREFIX}/auto-update`, handler: wrap(async (_req, res) => json(res, 200, await ops.autoUpdate())) },
+      { kind: 'exact', path: `${WEB_PREFIX}/auto-update`, handler: wrap(async (req, res) => {
+        const body = await readBody(req).catch(() => ({}))
+        json(res, 200, await ops.autoUpdate(body.token))
+      }) },
+      { kind: 'exact', path: `${WEB_PREFIX}/progress`, handler: wrap(async (req, res) => {
+        const url = new URL(req.url || '/', 'http://localhost')
+        json(res, 200, ops.getProgress(url.searchParams.get('token') || ''))
+      }) },
       {
         kind: 'exact', path: `${WEB_PREFIX}/install`, handler: wrap(async (req, res) => {
           const body = await readBody(req)
-          json(res, 200, await ops.install(body.names, body.all === true))
+          json(res, 200, await ops.install(body.names, body.all === true, body.token))
+        }),
+      },
+      {
+        kind: 'exact', path: `${WEB_PREFIX}/update-selected`, handler: wrap(async (req, res) => {
+          const body = await readBody(req)
+          json(res, 200, await ops.updateSelected(body.names, body.token))
         }),
       },
       {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-intranet-skill-hub",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "type": "module",
   "description": "Intranet skill distribution / install / uninstall tool for DSH, compatible with skill-dist-server.",
   "license": "MIT",

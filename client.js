@@ -54,6 +54,16 @@ window.__ModuleLoader__.load({
         confirmTitle: 'Confirm uninstall',
         cancel: 'Cancel',
         error: 'Error',
+        errorDetail: 'Details',
+        hideDetail: 'Hide details',
+        updating: 'Updating…',
+        updateSelected: 'Update selected',
+        progressFetch: 'Fetching manifest…',
+        progressDownload: 'Downloading',
+        progressExtract: 'Installing',
+        progressDone: 'Done',
+        progressFinish: 'Finished',
+        progressStep: '{current}/{total} · {name}',
         okInstall: 'Installed / updated: {names}',
         okUninstall: 'Uninstalled: {names}',
         upToDateMsg: 'Already up to date: {names}',
@@ -101,6 +111,16 @@ window.__ModuleLoader__.load({
         confirmTitle: '确认卸载',
         cancel: '取消',
         error: '出错',
+        errorDetail: '详细信息',
+        hideDetail: '收起详情',
+        updating: '正在更新…',
+        updateSelected: '更新所选',
+        progressFetch: '正在获取清单…',
+        progressDownload: '下载中',
+        progressExtract: '安装中',
+        progressDone: '完成',
+        progressFinish: '全部完成',
+        progressStep: '{current}/{total} · {name}',
         okInstall: '已安装/更新：{names}',
         okUninstall: '已卸载：{names}',
         upToDateMsg: '已是最新：{names}',
@@ -125,7 +145,12 @@ window.__ModuleLoader__.load({
       let data
       try { data = text ? JSON.parse(text) : {} } catch { data = { error: text } }
       if (!res.ok || (data && data.ok === false)) {
-        throw new Error((data && data.error) || `HTTP ${res.status}`)
+        const err = new Error((data && data.error) || `HTTP ${res.status}`)
+        // Keep the server's full diagnostic (code/syscall/path/stack) for the
+        // red error box; fall back to the short message when unavailable.
+        err.detail = (data && (data.detail || data.error)) || err.message
+        err.status = res.status
+        throw err
       }
       return data
     }
@@ -178,6 +203,9 @@ window.__ModuleLoader__.load({
       }
       const [skills, setSkills] = useState([])
       const [status, setStatus] = useState('')
+      const [errorDetail, setErrorDetail] = useState('') // full red error text
+      const [showDetail, setShowDetail] = useState(false)
+      const [opProgress, setOpProgress] = useState(null) // {phase,current,total,name}
       const [busy, setBusy] = useState('')
       const [serverUrl, setServerUrl] = useState('')
       const [autoUpdate, setAutoUpdate] = useState(false)
@@ -189,11 +217,45 @@ window.__ModuleLoader__.load({
       // styling matches DSH and the skill name always renders correctly.
       const [confirm, setConfirm] = useState(null) // { names: string[] }
       const alive = useRef(true)
+      const pollRef = useRef(null)
 
       useEffect(() => {
         alive.current = true
         return () => { alive.current = false }
       }, [])
+
+      // Surface the full server diagnostic in the red box.
+      function showError(err, fallbackKey) {
+        const prefix = fallbackKey ? `${t(fallbackKey)}: ` : `${t('error')}: `
+        const short = err && err.message ? err.message : String(err || '')
+        const detail = err && err.detail ? err.detail : short
+        if (alive.current) {
+          setStatus(prefix + short)
+          setErrorDetail(detail)
+          setShowDetail(false)
+        }
+      }
+
+      // Poll a running operation's progress from the Host until it finishes.
+      function startProgress(token) {
+        if (!token) return
+        const tick = async () => {
+          try {
+            const p = await api(`/progress?token=${encodeURIComponent(token)}`)
+            if (!alive.current) return
+            setOpProgress(p && p.phase && p.phase !== 'idle' ? p : null)
+            // 'done' is per-skill; only 'finish' means the whole operation ended.
+            if (p && p.phase === 'finish') return
+          } catch { /* progress is best-effort */ }
+          if (alive.current) pollRef.current = setTimeout(tick, 300)
+        }
+        pollRef.current = setTimeout(tick, 150)
+      }
+      function stopProgress() {
+        if (pollRef.current) clearTimeout(pollRef.current)
+        pollRef.current = null
+      }
+      useEffect(() => () => stopProgress(), [])
 
       async function load() {
         setBusy('load')
@@ -208,7 +270,7 @@ window.__ModuleLoader__.load({
             setSelected((prev) => new Set([...prev].filter((n) => list.some((s) => s.name === n))))
           }
         } catch (err) {
-          if (alive.current) setStatus(`${t('error')}: ${err.message}`)
+          showError(err)
         } finally {
           if (alive.current) setBusy('')
         }
@@ -230,7 +292,7 @@ window.__ModuleLoader__.load({
           }
           await load()
         } catch (err) {
-          if (alive.current) setStatus(`${t('error')}: ${err.message}`)
+          showError(err)
           await load()
         } finally {
           if (alive.current) setBusy('')
@@ -321,14 +383,18 @@ window.__ModuleLoader__.load({
         setSelected((prev) => new Set(visible.map((s) => s.name).filter((n) => !prev.has(n))))
       }
 
-      async function run(action, names, messageKey) {
+      async function run(action, names, messageKey, opts) {
         if (!names.length) return
+        const token = (action === 'install' || action === 'update-selected') ? `op-${Date.now()}-${Math.random().toString(36).slice(2)}` : null
         setBusy(action)
         setStatus('')
+        setErrorDetail('')
+        setShowDetail(false)
+        if (token) startProgress(token)
         try {
-          const data = await api(`/${action}`, { method: 'POST', body: JSON.stringify({ names }) })
+          const data = await api(`/${action}`, { method: 'POST', body: JSON.stringify({ names, token }) })
           if (alive.current) {
-            const changed = data.installed || data.removed || []
+            const changed = data.installed || data.removed || data.updated || []
             const skipped = data.skipped || []
             const parts = []
             if (changed.length) parts.push(fmt(t(messageKey), { names: changed.join(', ') }))
@@ -337,9 +403,10 @@ window.__ModuleLoader__.load({
             await load()
           }
         } catch (err) {
-          if (alive.current) setStatus(`${t('error')}: ${err.message}`)
+          showError(err)
         } finally {
-          if (alive.current) setBusy('')
+          stopProgress()
+          if (alive.current) { setBusy(''); setOpProgress(null) }
         }
       }
 
@@ -393,7 +460,7 @@ window.__ModuleLoader__.load({
           if (alive.current) setStatus('')
           setProgress((p) => { const n = { ...p }; delete n[name]; return n })
         } catch (err) {
-          if (alive.current) setStatus(`${t('error')}: ${err.message}`)
+          showError(err)
           setProgress((p) => { const n = { ...p }; delete n[name]; return n })
         } finally {
           if (alive.current) setBusy('')
@@ -487,11 +554,48 @@ window.__ModuleLoader__.load({
             onClick: () => run('install', selectedNames, 'okInstall'),
           }, t('install')),
           h('button', {
+            type: 'button', className: `${PREFIX}button`, disabled: busyAll || !anySelected || updatableCount === 0,
+            title: t('updateSelected'),
+            onClick: () => run('update-selected', selectedNames, 'okInstall'),
+          }, busy === 'update-selected' ? t('updating') : t('updateSelected')),
+          h('button', {
             type: 'button', className: `${PREFIX}button`, disabled: busyAll || !anySelected,
             onClick: () => askUninstall(selectedNames),
           }, t('uninstall')),
-          status ? h('span', { className: `${PREFIX}status`, role: 'status' }, status) : null,
+          // Red error box with full server diagnostic (code/syscall/path/stack).
+          status ? h('span', {
+            className: `${PREFIX}status${errorDetail ? ` ${PREFIX}statusErr` : ''}`,
+            role: 'status',
+          }, status) : null,
         ),
+        // Expandable full error diagnostic (red).
+        errorDetail ? h('div', { className: `${PREFIX}errorBox` },
+          h('button', {
+            type: 'button', className: `${PREFIX}errorToggle`,
+            onClick: () => setShowDetail((v) => !v),
+          }, showDetail ? t('hideDetail') : t('errorDetail')),
+          showDetail ? h('pre', { className: `${PREFIX}errorText` }, errorDetail) : null,
+        ) : null,
+        // Operation progress bar (install / update), polled from the Host.
+        opProgress && opProgress.phase && opProgress.phase !== 'idle'
+          ? h('div', { className: `${PREFIX}opProgress` },
+            h('div', { className: `${PREFIX}opProgressHead` },
+              opProgress.phase === 'fetch' ? t('progressFetch')
+                : opProgress.phase === 'download' ? t('progressDownload')
+                : opProgress.phase === 'extract' ? t('progressExtract')
+                : opProgress.phase === 'finish' ? t('progressFinish') : t('progressDone'),
+              opProgress.total > 0
+                ? ' · ' + fmt(t('progressStep'), { current: opProgress.current, total: opProgress.total, name: opProgress.name || '' })
+                : '',
+            ),
+            h('div', { className: `${PREFIX}progressWrap` },
+              h('div', {
+                className: `${PREFIX}progressBar`,
+                style: { width: `${opProgress.total > 0 ? Math.round((opProgress.current / opProgress.total) * 100) : 8}%` },
+              }),
+            ),
+          )
+          : null,
         visible.length === 0
           ? h('p', { className: `${PREFIX}empty` }, q ? t('empty') : t('empty'))
           : h('ul', { className: `${PREFIX}list` }, visible.map((skill) => {
@@ -604,6 +708,12 @@ window.__ModuleLoader__.load({
 .${PREFIX}primary{color:var(--dsw-alias-state-business-primary)}
 .${PREFIX}count{color:var(--dsw-alias-label-tertiary);font-size:12px;white-space:nowrap}
 .${PREFIX}status{color:var(--dsw-alias-label-secondary);font-size:12px;margin-left:auto;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${PREFIX}statusErr{color:var(--dsw-alias-state-error-primary,#d1242f);font-weight:600}
+.${PREFIX}errorBox{border:.5px solid var(--dsw-alias-state-error-primary,#d1242f);border-radius:8px;padding:8px 10px;background:var(--dsw-alias-bg-layer-1,transparent)}
+.${PREFIX}errorToggle{color:var(--dsw-alias-state-error-primary,#d1242f);font:inherit;font-size:12px;cursor:pointer;background:none;border:0;padding:0;text-decoration:underline}
+.${PREFIX}errorText{margin:8px 0 0;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-state-error-primary,#d1242f);font-size:12px;line-height:18px}
+.${PREFIX}opProgress{display:flex;flex-direction:column;gap:4px;padding:8px 12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-fill-tertiary)}
+.${PREFIX}opProgressHead{color:var(--dsw-alias-label-primary);font-size:12px}
 .${PREFIX}empty{color:var(--dsw-alias-label-tertiary);font-size:13px}
 .${PREFIX}list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .${PREFIX}item{border:.5px solid var(--dsw-alias-border-l2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
@@ -617,7 +727,7 @@ window.__ModuleLoader__.load({
 .${PREFIX}meta{color:var(--dsw-alias-label-tertiary);font-size:11px}
 .${PREFIX}actions{display:flex;gap:8px;flex-wrap:wrap}
 .${PREFIX}progressWrap{position:relative;height:18px;border-radius:9px;background:var(--dsw-alias-fill-tertiary);overflow:hidden;border:.5px solid var(--dsw-alias-border-l2)}
-.${PREFIX}progressBar{position:absolute;left:0;top:0;bottom:0;background:var(--dsw-alias-state-business-primary);opacity:.35;transition:width .15s linear}
+.${PREFIX}progressBar{position:absolute;left:0;top:0;bottom:0;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#4f46e5));opacity:.45;transition:width .15s linear}
 .${PREFIX}progressText{position:relative;display:block;text-align:center;font-size:11px;line-height:17px;color:var(--dsw-alias-label-primary)}
 .${PREFIX}modalBackdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .${PREFIX}modal{width:min(420px,90vw);pointer-events:auto;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-overlay));color:var(--dsw-alias-label-primary);border:.5px solid var(--dsw-alias-border-l2);border-radius:12px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
