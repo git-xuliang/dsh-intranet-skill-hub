@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 
@@ -157,6 +157,44 @@ function isUnder(base, target) {
   return rel === '' || rel.startsWith(sep) || rel.startsWith('/')
 }
 
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+/** Recursive copy used when rename cannot cross a device boundary (EXDEV). */
+async function copyDir(src, dst) {
+  await mkdir(dst, { recursive: true })
+  for (const entry of await readdir(src, { withFileTypes: true })) {
+    const from = join(src, entry.name)
+    const to = join(dst, entry.name)
+    if (entry.isDirectory()) await copyDir(from, to)
+    else if (entry.isFile()) await copyFile(from, to)
+  }
+}
+
+/**
+ * Move a directory robustly. Windows `rename` fails with:
+ *  - EXDEV when src/dst are on different drives (e.g. TEMP on D:, skills on C:)
+ *  - EPERM/EBUSY when a file is briefly locked by an antivirus/indexer/watcher.
+ * We retry transient locks, then fall back to copy+delete which works across
+ * devices. The destination is only considered ready after the move succeeds.
+ */
+async function moveDir(src, dst) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      await rename(src, dst)
+      return
+    } catch (err) {
+      if (err.code === 'EXDEV') break // never going to work across devices
+      if (err.code !== 'EPERM' && err.code !== 'EBUSY' && err.code !== 'ENOTEMPTY') throw err
+      await sleep(150 * (attempt + 1))
+    }
+  }
+  // Fallback: copy then delete source (same result, works across drives).
+  await copyDir(src, dst)
+  await rm(src, { recursive: true, force: true })
+}
+
 /** Extract only the expected top-level skill directory, rejecting path traversal. */
 async function extractSkill(buffer, target, expectedName) {
   const entries = readZip(buffer)
@@ -165,7 +203,10 @@ async function extractSkill(buffer, target, expectedName) {
       throw new Error(`unsafe zip entry name: ${entry.name}`)
     }
   }
-  const stage = join(tmpdir(), `dsh-skill-hub-${randomUUID()}`)
+  await mkdir(target, { recursive: true })
+  // Stage AND back up on the same drive as the target so the final rename never
+  // crosses a device boundary — this fixes EXDEV when TEMP is on another drive.
+  const stage = join(target, `.dsh-skill-hub-stage-${randomUUID()}`)
   await mkdir(stage, { recursive: true })
   try {
     for (const entry of entries) {
@@ -184,24 +225,24 @@ async function extractSkill(buffer, target, expectedName) {
     } catch {
       throw new Error(`archive did not contain skill directory ${expectedName}`)
     }
-    await mkdir(target, { recursive: true })
     const dst = join(target, expectedName)
     if (!isUnder(target, dst)) throw new Error('unsafe target path')
     let backup
     try {
       await stat(dst)
-      backup = join(tmpdir(), `dsh-skill-hub-backup-${randomUUID()}`)
-      await rename(dst, backup)
-    } catch {
-      // no existing skill
+      backup = join(target, `.dsh-skill-hub-backup-${randomUUID()}`)
+      await moveDir(dst, backup)
+    } catch (err) {
+      if (backup) throw err // an existing skill was there and backup failed — do not proceed
+      backup = undefined // no existing skill
     }
     try {
-      await rename(src, dst)
+      await moveDir(src, dst)
       if (backup) await rm(backup, { recursive: true, force: true })
     } catch (err) {
       if (backup) {
         await rm(dst, { recursive: true, force: true }).catch(() => {})
-        await rename(backup, dst)
+        await moveDir(backup, dst).catch(() => {})
       }
       throw err
     }
