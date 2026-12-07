@@ -396,7 +396,12 @@ export function createOperations(ctx, inputConfig) {
       return { installed: [], skipped: namesToInstall, version: remote.version || '', message: 'all already up to date' }
     }
 
+    // Install each skill independently. A single failure must NOT abort the
+    // whole batch — otherwise "select all" leaves a random subset installed and
+    // the rest silently skipped (the failure used to throw here). Collect
+    // failures with their full diagnostic and report them alongside successes.
     const installed = []
+    const failed = []
     const total = changed.length
     let current = 0
     for (const name of changed) {
@@ -414,23 +419,29 @@ export function createOperations(ctx, inputConfig) {
         report('extract', current, total, name)
         await extractSkill(buf, target, name)
         installed.push(name)
-        report('done', current, total, name)
+        report('step', current, total, name)
       } catch (err) {
-        // Attach which skill failed so the red error box is actionable.
-        const wrapped = new Error(`[${name}] ${fullError(err)}`)
-        wrapped.cause = err
-        throw wrapped
+        // Keep going with the remaining skills; record this one's full cause.
+        failed.push({ name, error: fullError(err) })
+        report('step', current, total, name, { failed: true })
       }
     }
 
+    // Only record skills that actually installed, so a failed one is retried
+    // next time instead of being mistaken for up-to-date.
     const newLocal = { ...local, ...remote }
-    for (const name of changed) {
+    for (const name of installed) {
       newLocal.skills = newLocal.skills || {}
       newLocal.skills[name] = remoteSkills[name]
     }
     await writeLocalManifest(target, newLocal)
     report('finish', total, total, '')
-    return { installed, skipped: namesToInstall.filter((n) => !changed.includes(n)), version: remote.version || '' }
+    return {
+      installed,
+      skipped: namesToInstall.filter((n) => !changed.includes(n)),
+      failed,
+      version: remote.version || '',
+    }
   }
 
   /**

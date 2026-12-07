@@ -56,11 +56,13 @@ window.__ModuleLoader__.load({
         error: 'Error',
         errorDetail: 'Details',
         hideDetail: 'Hide details',
+        partialFail: '{n} failed: {names} (see details)',
         updating: 'Updating…',
         updateSelected: 'Update selected',
         progressFetch: 'Fetching manifest…',
         progressDownload: 'Downloading',
         progressExtract: 'Installing',
+        progressStepFail: 'Failed',
         progressDone: 'Done',
         progressFinish: 'Finished',
         progressStep: '{current}/{total} · {name}',
@@ -113,11 +115,13 @@ window.__ModuleLoader__.load({
         error: '出错',
         errorDetail: '详细信息',
         hideDetail: '收起详情',
+        partialFail: '{n} 个失败：{names}（详见详情）',
         updating: '正在更新…',
         updateSelected: '更新所选',
         progressFetch: '正在获取清单…',
         progressDownload: '下载中',
         progressExtract: '安装中',
+        progressStepFail: '失败',
         progressDone: '完成',
         progressFinish: '全部完成',
         progressStep: '{current}/{total} · {name}',
@@ -396,9 +400,17 @@ window.__ModuleLoader__.load({
           if (alive.current) {
             const changed = data.installed || data.removed || data.updated || []
             const skipped = data.skipped || []
+            const failed = data.failed || []
             const parts = []
             if (changed.length) parts.push(fmt(t(messageKey), { names: changed.join(', ') }))
             if (skipped.length) parts.push(fmt(t('upToDateMsg'), { names: skipped.join(', ') }))
+            if (failed.length) {
+              // Partial failure: show which skills failed and keep the full
+              // per-skill diagnostics in the red expandable box.
+              parts.push(fmt(t('partialFail'), { n: failed.length, names: failed.map((f) => f.name).join(', ') }))
+              setErrorDetail(failed.map((f) => `[${f.name}] ${f.error}`).join('\n\n'))
+              setShowDetail(false)
+            }
             setStatus(parts.join(' · '))
             await load()
           }
@@ -583,6 +595,7 @@ window.__ModuleLoader__.load({
               opProgress.phase === 'fetch' ? t('progressFetch')
                 : opProgress.phase === 'download' ? t('progressDownload')
                 : opProgress.phase === 'extract' ? t('progressExtract')
+                : opProgress.phase === 'step' ? (opProgress.failed ? t('progressStepFail') : t('progressExtract'))
                 : opProgress.phase === 'finish' ? t('progressFinish') : t('progressDone'),
               opProgress.total > 0
                 ? ' · ' + fmt(t('progressStep'), { current: opProgress.current, total: opProgress.total, name: opProgress.name || '' })
