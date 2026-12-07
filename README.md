@@ -20,8 +20,10 @@
 从 dsh-market 收录安装即可自动走 npm 镜像，无需 GitHub 代理；也可让智能体执行：
 
 ```
-用 plugin_manager 安装 dsh-intranet-skill-hub@1.0.6
+用 plugin_manager 安装 dsh-intranet-skill-hub
 ```
+
+不带版本号即安装当前最新版（DSH 会把解析到的确切版本记入 profile）；以后发新版照常能收到更新提示。只有需要把某台机器固定在特定版本不跟随升级时，才写成 `dsh-intranet-skill-hub@<版本号>`。
 
 npm 包名与 GitHub 仓库 `package.json` 中的 `name` 一致，`repository` 字段指向本仓库，因此 dsh-market 的 npm 映射探测可自动识别。
 
