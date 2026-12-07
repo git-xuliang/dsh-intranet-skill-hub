@@ -2,8 +2,10 @@ name: Publish to npm
 
 # Publish a new version to npm when a v* tag is pushed.
 # Bump the version in package.json, commit, then:
-#   git tag v1.0.7 && git push origin main --tags
-# Requires repo secret NPM_TOKEN (npm granular token, read-write, bypass 2FA).
+#   git tag v1.0.8 && git push origin main --tags
+#
+# Uses npm Trusted Publishing (OIDC): no NPM_TOKEN secret needed.
+# The trusted publisher is bound to this repo + this workflow file on npmjs.com.
 on:
   push:
     tags:
@@ -12,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   publish:
@@ -24,6 +27,10 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
+      # OIDC trusted publishing requires npm >= 11.5.1.
+      - name: Ensure npm supports OIDC
+        run: npm install -g npm@latest
+
       - name: Check tag matches package version
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -34,7 +41,5 @@ jobs:
             exit 1
           fi
 
-      - name: Publish to npm
+      - name: Publish to npm (OIDC, no token)
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
