@@ -1,6 +1,6 @@
 # 内网技能（dsh-intranet-skill-hub）
 
-一个 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/DeepSeek-Harness) 插件，在内网环境下配合 skill-dist-server 查看、安装、更新、卸载、下载技能（skill），并可凭令牌发布本地技能。
+一个 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/DeepSeek-Harness) 插件，在内网环境下配合 [skill-dist-server](https://github.com/git-xuliang/skill-dist-server)（[Gitee 镜像](https://gitee.com/git_xuliang/skill-dist-server)）查看、安装、更新、卸载、下载技能（skill），并可凭令牌发布本地技能。
 
 安装后在 **DSH 设置页**新增「内网技能」页面，同时提供 `skill_hub` 智能体工具，两者共用同一套逻辑。
 
@@ -73,7 +73,7 @@ git+https://<host>/dsh-intranet-skill-hub.git#<完整40位提交SHA>
 
 ## 协议兼容
 
-兼容 skill-dist-server 的 HTTP 接口：`/manifest.json`、`/files/<archive>`、`/publish/file/<name>`、`/publish/manifest`、`/publish/commit`，以及请求头 `X-Publish-Token`。
+兼容 [skill-dist-server](https://github.com/git-xuliang/skill-dist-server) 的 HTTP 接口：`/manifest.json`、`/files/<archive>`、`/publish/file/<name>`、`/publish/manifest`、`/publish/commit`，以及请求头 `X-Publish-Token`。
 
 ## 许可
 
