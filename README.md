@@ -29,16 +29,18 @@ npm 包名与 GitHub 仓库 `package.json` 中的 `name` 一致，`repository` �
 
 ## 发新版（维护者）
 
-推送 `v*` 标签即自动发布到 npm（GitHub Actions，见 `.github/workflows/publish.yml`，仓库 secret `NPM_TOKEN`）：
+推送 `v*` 标签即自动发布到 npm（GitHub Actions，见 `.github/workflows/publish.yml`，采用 npm Trusted Publishing / OIDC，**无需任何 token 或 secret**）：
 
 ```
-# 1. 改 package.json 的 version（例如 1.0.7），同步更新 plugin-index.json
+# 1. 改 package.json 的 version（例如 1.0.8），同步更新 plugin-index.json
 # 2. 提交后打标签并推送
-git tag v1.0.7
-git push origin main --tags
+git tag v1.0.8
+git push github main --tags
 ```
 
-标签里的版本号必须与 `package.json` 的 `version` 完全一致，否则校验步骤会拒绝发布。CI 会用 `npm publish --access public` 发布到 npm；约 1 分钟后 `https://registry.npmjs.org/dsh-intranet-skill-hub` 可见新版本。
+标签里的版本号必须与 `package.json` 的 `version` 完全一致，否则校验步骤会拒绝发布。CI 用 `npm publish --access public` 通过 OIDC 免 token 发布，并附带 provenance 溯源签名；约 1–2 分钟后 `https://registry.npmjs.org/dsh-intranet-skill-hub` 可见新版本。
+
+前提（已配置好，维护者勿动）：npmjs.com 该包的 Trusted Publisher 绑定到 `git-xuliang/dsh-intranet-skill-hub` 的 `publish.yml`，且工作流具备 `id-token: write` 权限。npm 账号需开启 2FA。
 
 ## 从 Git 仓库安装
 
