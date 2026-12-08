@@ -272,6 +272,10 @@ window.__ModuleLoader__.load({
             // Site-wide last update time (manifest version) — shown once at top.
             setSiteUpdatedAt(data.version || data.generatedAt || '')
             setSelected((prev) => new Set([...prev].filter((n) => list.some((s) => s.name === n))))
+            // A successful list load means the server is reachable again: clear
+            // any stale error box left by a previous failed attempt.
+            setErrorDetail('')
+            setShowDetail(false)
           }
         } catch (err) {
           showError(err)
@@ -330,6 +334,10 @@ window.__ModuleLoader__.load({
       async function saveAddress() {
         setBusy('save')
         setStatus('')
+        // Clear any stale error box as soon as the user retries with a new
+        // address; a fresh failure will re-populate it via showError().
+        setErrorDetail('')
+        setShowDetail(false)
         try {
           const data = await api('/config', { method: 'POST', body: JSON.stringify({ serverUrl }) })
           if (alive.current) {
