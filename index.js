@@ -389,9 +389,20 @@ export function createOperations(ctx, inputConfig) {
       if (missing.length) throw new Error(`skill(s) not on server: ${missing.join(', ')}`)
     }
 
-    const changed = namesToInstall.filter((name) => (
-      all || local.skills?.[name]?.sha256 !== remoteSkills[name]?.sha256
-    ))
+    // A skill needs (re)install when forced (all), when its recorded SHA differs
+    // from the server, OR when the SHA matches but the directory is actually
+    // missing on disk. That last case is a real bug: after a failed extract
+    // rollback (or a manual delete) the local manifest still says "up to date",
+    // so a plain install would skip the skill forever and neither "install one"
+    // nor "select all" could restore it — only all=true could. Treat a missing
+    // directory as needing install so both paths self-heal.
+    const changed = (await Promise.all(namesToInstall.map(async (name) => {
+      if (all) return name
+      if (local.skills?.[name]?.sha256 !== remoteSkills[name]?.sha256) return name
+      if (!safeName(name)) return name
+      const onDisk = await stat(join(target, name)).then(() => true, () => false)
+      return onDisk ? null : name
+    }))).filter(Boolean)
     if (!changed.length) {
       return { installed: [], skipped: namesToInstall, version: remote.version || '', message: 'all already up to date' }
     }
