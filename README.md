@@ -32,9 +32,9 @@ npm 包名与 GitHub 仓库 `package.json` 中的 `name` 一致，`repository` �
 推送 `v*` 标签即自动发布到 npm（GitHub Actions，见 `.github/workflows/publish.yml`，采用 npm Trusted Publishing / OIDC，**无需任何 token 或 secret**）：
 
 ```
-# 1. 改 package.json 的 version（例如 1.0.10）
+# 1. 改 package.json 的 version（递增补丁号）
 # 2. 提交后打标签并推送
-git tag v1.0.8
+git tag v<版本号>
 git push github main --tags
 ```
 
@@ -74,7 +74,7 @@ git+https://<host>/dsh-intranet-skill-hub.git#<完整40位提交SHA>
 
 ## 更新提示
 
-从 npm 方式安装（dsh-market 收录即如此）后，有新版本时插件页的更新按钮会直接显示版本号（如 `更新 v1.0.11`）；点击即可升级。这一机制直接读 npm registry，无需任何额外索引配置。
+从 npm 方式安装（dsh-market 收录即如此）后，有新版本时插件页的更新按钮会直接显示新版本号；点击即可升级。这一机制直接读 npm registry，无需任何额外索引配置。
 
 > DSH 不会后台自动更新插件，也不会主动推送通知——更新由用户在插件页手动触发。裸 git 分支地址安装不显示更新提示。
 
